@@ -51,3 +51,65 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Fetch Build Bundle & Apply Config
+        env:
+          BUNDLE_URL: ${{ inputs.bundle_url }}
+          CALLBACK_SIG: ${{ inputs.callback_sig }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -H "X-Build-Signature: ${CALLBACK_SIG}" "${BUNDLE_URL}" -o /tmp/raw_bundle.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          raw = json.loads(Path("/tmp/raw_bundle.json").read_text(encoding="utf-8"))
+          bundle = raw.get("bundle") or raw
+          Path("/tmp/app_config.json").write_text(json.dumps(bundle), encoding="utf-8")
+          PY
+          python3 android-template/scripts/apply_config.py /tmp/app_config.json android-template
+
+      - name: Compile APK / AAB
+        id: gradle_build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          cd android-template
+          TASKS=""
+          if [[ "${{ inputs.release_mode }}" == "debug" ]]; then
+            [[ "${{ inputs.build_type }}" == "apk" || "${{ inputs.build_type }}" == "both" ]] && TASKS="$TASKS assembleDebug"
+            [[ "${{ inputs.build_type }}" == "aab" || "${{ inputs.build_type }}" == "both" ]] && TASKS="$TASKS bundleDebug"
+          else
+            [[ "${{ inputs.build_type }}" == "apk" || "${{ inputs.build_type }}" == "both" ]] && TASKS="$TASKS assembleRelease"
+            [[ "${{ inputs.build_type }}" == "aab" || "${{ inputs.build_type }}" == "both" ]] && TASKS="$TASKS bundleRelease"
+          fi
+          gradle $TASKS --no-daemon --stacktrace 2>&1 | tee /tmp/build.log
+
+      - name: Upload Artifacts Back to Portal YBS
+        if: always()
+        env:
+          CALLBACK_URL: ${{ inputs.callback_url }}
+          CALLBACK_SIG: ${{ inputs.callback_sig }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          APK_PATH=$(find android-template/app/build/outputs/apk -type f -name "*.apk" 2>/dev/null | head -n 1 || true)
+          AAB_PATH=$(find android-template/app/build/outputs/bundle -type f -name "*.aab" 2>/dev/null | head -n 1 || true)
+          STATUS="failed"
+          ERR_MSG=""
+          if [[ "${{ steps.gradle_build.outcome }}" == "success" ]] && [[ -n "${APK_PATH}${AAB_PATH}" ]]; then
+            STATUS="success"
+          else
+            ERR_MSG="Gradle build gagal, periksa build_log."
+          fi
+          ARGS=(
+            -sS -X POST
+            -H "X-Build-Signature: ${CALLBACK_SIG}"
+            -F "status=${STATUS}"
+            -F "progress_pct=100"
+            -F "external_run_id=${{ github.run_id }}"
+            -F "external_run_url=${RUN_URL}"
+            -F "error_message=${ERR_MSG}"
+            -F "build_log=$(tail -c 45000 /tmp/build.log 2>/dev/null || echo 'no log')"
+          )
+          [[ -n "${APK_PATH}" ]] && ARGS+=(-F "apk_file=@${APK_PATH}")
+          [[ -n "${AAB_PATH}" ]] && ARGS+=(-F "aab_file=@${AAB_PATH}")
+          curl "${ARGS[@]}" "${CALLBACK_URL}"
+          [[ "${STATUS}" == "success" ]]
