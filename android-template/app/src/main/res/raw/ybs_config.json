@@ -1,0 +1,32 @@
+{
+  "project_slug": "androidku",
+  "app_name": "AndroidKu",
+  "package_id": "id.websiteku.androidku",
+  "target_url": "https://websiteku.id",
+  "version_name": "1.0.0",
+  "version_code": 1,
+  "theme_color": "#0f172a",
+  "accent_color": "#2563eb",
+  "splash_bg_color": "#ffffff",
+  "orientation": "portrait",
+  "remote_config_url": "",
+  "modules": {
+    "network": true,
+    "audio": true,
+    "camera": true,
+    "feature": true,
+    "sensor": true,
+    "ui": true,
+    "auth": true,
+    "printer_escpos": true,
+    "fcm": false
+  },
+  "security": {
+    "domain_whitelist": [],
+    "ssl_pinning_pins": [],
+    "block_root": false,
+    "block_mock_gps": true,
+    "preserve_exif_camera": true,
+    "offline_queue": true
+  }
+}

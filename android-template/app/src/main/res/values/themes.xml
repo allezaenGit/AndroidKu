@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AndroidKu" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ybs_theme_color</item>
+        <item name="colorSecondary">@color/ybs_accent_color</item>
+        <item name="android:statusBarColor">@color/ybs_theme_color</item>
+        <item name="android:windowBackground">@color/ybs_splash_bg</item>
+    </style>
+</resources>

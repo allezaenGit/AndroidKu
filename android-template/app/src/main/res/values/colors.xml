@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ybs_theme_color">#0f172a</color>
+    <color name="ybs_accent_color">#2563eb</color>
+    <color name="ybs_splash_bg">#ffffff</color>
+</resources>

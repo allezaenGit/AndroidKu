@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Koneksi Terputus</title>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;padding:24px;}
+    .card{max-width:420px;width:100%;background:#1e293b;border:1px solid #334155;border-radius:16px;padding:28px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);}
+    .icon{font-size:44px;margin-bottom:10px;}
+    h1{font-size:20px;margin:0 0 8px;color:#fff;}
+    p{font-size:14px;color:#94a3b8;line-height:1.5;margin:0 0 20px;}
+    button{width:100%;padding:12px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:15px;font-weight:600;cursor:pointer;}
+    .stat{margin-top:12px;font-size:12px;color:#64748b;}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">📡</div>
+    <h1>Tidak Ada Koneksi Internet</h1>
+    <p>Periksa jaringan Wi-Fi atau data seluler Anda. Halaman akan memuat ulang otomatis begitu koneksi kembali pulih.</p>
+    <button onclick="retryNow()">Coba Hubungkan Ulang</button>
+    <div class="stat" id="netStat">Menunggu sinyal jaringan...</div>
+  </div>
+  <script>
+    function retryNow() {
+      if (window.AndroidKu && window.AndroidKu.reloadTarget) {
+        window.AndroidKu.reloadTarget();
+      } else if (window.YbsBridge && window.YbsBridge.reloadTarget) {
+        window.YbsBridge.reloadTarget();
+      } else if (window.android && window.android.ui && window.android.ui.reloadTarget) {
+        window.android.ui.reloadTarget();
+      } else {
+        location.reload();
+      }
+    }
+    setInterval(function() {
+      try {
+        var online = (window.android && window.android.network) ? window.android.network.isConnected() : navigator.onLine;
+        var stat = document.getElementById('netStat');
+        if (online) {
+          stat.textContent = 'Koneksi tersambung kembali, memuat ulang...';
+          retryNow();
+        }
+      } catch (e) {}
+    }, 3000);
+  </script>
+</body>
+</html>
