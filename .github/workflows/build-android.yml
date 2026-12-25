@@ -1,0 +1,53 @@
+name: Build Android APK & AAB (AndroidKu)
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_uid:
+        description: Unique build job UID
+        required: true
+        type: string
+      build_type:
+        description: apk | aab | both
+        required: false
+        default: both
+        type: string
+      release_mode:
+        description: release | debug
+        required: false
+        default: release
+        type: string
+      bundle_url:
+        description: Portal bundle URL
+        required: true
+        type: string
+      callback_url:
+        description: Portal report callback URL
+        required: true
+        type: string
+      callback_sig:
+        description: HMAC-SHA256 job signature
+        required: true
+        type: string
+
+jobs:
+  compile-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
